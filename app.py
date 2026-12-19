@@ -12,11 +12,12 @@ ALLOWED_EXTENSIONS = {'pdf', 'c', 'cpp', 'py', 'jpg', 'jpeg', 'png'}
 IMAGE_EXTENSIONS = {'jpg', 'jpeg', 'png'}
 
 cloudinary.config(
-    cloud_name=os.environ.get("CLOUDINARY_CLOUD_NAME"),
-    api_key=os.environ.get("CLOUDINARY_API_KEY"),
-    api_secret=os.environ.get("CLOUDINARY_API_SECRET"),
+    cloud_name=os.environ.get("CLOUDINARY_CLOUD_NAME") or "dnb6usnmd",
+    api_key=os.environ.get("CLOUDINARY_API_KEY") or "615483497929972",
+    api_secret=os.environ.get("CLOUDINARY_API_SECRET") or "APNA_API_SECRET_YAHAN_PASTE_KAREIN",
     secure=True
 )
+
 
 def allowed_file(filename):
     return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
