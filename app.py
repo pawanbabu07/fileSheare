@@ -7,7 +7,6 @@ import cloudinary.uploader
 import cloudinary.api
 
 app = Flask(__name__)
-
 ALLOWED_EXTENSIONS = {'pdf', 'c', 'cpp', 'py', 'jpg', 'jpeg', 'png'}
 IMAGE_EXTENSIONS = {'jpg', 'jpeg', 'png'}
 
