@@ -1,6 +1,5 @@
 import os
 import json
-import urllib.request
 from flask import Flask, request, redirect, url_for, render_template_string, abort
 from werkzeug.utils import secure_filename
 import cloudinary
@@ -25,8 +24,8 @@ def allowed_file(filename):
 def get_room_config(secret_key):
     try:
         res = cloudinary.api.resource(f"fileshare/{secret_key}/_room.json", resource_type="raw")
-        with urllib.request.urlopen(res['secure_url']) as response:
-            return json.loads(response.read().decode())
+        custom_ctx = res.get('context', {}).get('custom', {})
+        return {'delete_key': custom_ctx.get('delete_key', '')}
     except Exception:
         return None
 
@@ -175,14 +174,18 @@ def home():
         elif get_room_config(room_key) is not None:
             error = "Yeh Room Key pehle se li ja chuki hai! Koi doosri key chunein."
         else:
-            config_bytes = json.dumps({'delete_key': delete_key}).encode('utf-8')
-            cloudinary.uploader.upload(
-                config_bytes,
-                public_id=f"fileshare/{room_key}/_room.json",
-                resource_type="raw",
-                overwrite=True
-            )
-            return redirect(url_for('vault', secret_key=room_key))
+            try:
+                config_bytes = b'{"ok": true}'
+                cloudinary.uploader.upload(
+                    config_bytes,
+                    public_id=f"fileshare/{room_key}/_room.json",
+                    resource_type="raw",
+                    context={"delete_key": delete_key},
+                    overwrite=True
+                )
+                return redirect(url_for('vault', secret_key=room_key))
+            except Exception as e:
+                error = f"Cloudinary Error: {str(e)}"
             
     return render_template_string(HOME_TEMPLATE, error=error)
 
@@ -203,13 +206,16 @@ def vault(secret_key):
             res_type = "image" if ext in IMAGE_EXTENSIONS else "raw"
             pub_id = f"fileshare/{secret_key}/{filename}"
             
-            cloudinary.uploader.upload(
-                file,
-                public_id=pub_id,
-                resource_type=res_type,
-                overwrite=True
-            )
-            return redirect(url_for('vault', secret_key=secret_key, success="File upload ho gayi!"))
+            try:
+                cloudinary.uploader.upload(
+                    file,
+                    public_id=pub_id,
+                    resource_type=res_type,
+                    overwrite=True
+                )
+                return redirect(url_for('vault', secret_key=secret_key, success="File upload ho gayi!"))
+            except Exception as e:
+                error = f"Upload Error: {str(e)}"
         else:
             error = "Sirf PDF, C, C++, Python, aur JPG/PNG files allowed hain!"
             
