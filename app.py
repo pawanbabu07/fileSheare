@@ -7,6 +7,7 @@ import cloudinary.uploader
 import cloudinary.api
 
 app = Flask(__name__)
+
 ALLOWED_EXTENSIONS = {'pdf', 'c', 'cpp', 'py', 'jpg', 'jpeg', 'png'}
 IMAGE_EXTENSIONS = {'jpg', 'jpeg', 'png'}
 
@@ -17,14 +18,22 @@ cloudinary.config(
     secure=True
 )
 
-
 def allowed_file(filename):
     return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
 
 def get_room_config(secret_key):
     try:
-        res = cloudinary.api.resource(f"fileshare/{secret_key}/_room.json", resource_type="raw")
-        custom_ctx = res.get('context', {}).get('custom', {})
+        res = cloudinary.api.resources(
+            type="upload",
+            prefix=f"fileshare/{secret_key}/_room",
+            resource_type="raw",
+            context=True,
+            max_results=5
+        )
+        items = res.get('resources', [])
+        if not items:
+            return None
+        custom_ctx = items[0].get('context', {}).get('custom', {})
         return {'delete_key': custom_ctx.get('delete_key', '')}
     except Exception:
         return None
@@ -258,3 +267,6 @@ def delete_file(secret_key):
         return redirect(url_for('vault', secret_key=secret_key, success=f"'{file_name}' delete ho gayi."))
         
     return redirect(url_for('vault', secret_key=secret_key, error="File delete nahi ho saki."))
+
+if __name__ == '__main__':
+    app.run(debug=True, port=5000)
